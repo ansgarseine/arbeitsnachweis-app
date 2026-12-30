@@ -220,7 +220,7 @@
       <section class="card" aria-labelledby="photos-heading">
         <div class="section-heading">
           <span class="section-number" aria-hidden="true">2</span>
-          <div><h2 id="photos-heading">Beweisfotos</h2><p class="section-hint">Wasserzeichen mit Auftragsnummer, Datum und Adresse werden direkt ins Foto eingebrannt.</p></div>
+          <div><h2 id="photos-heading">Beweisfotos</h2><p class="section-hint">Wasserzeichen mit Datum und ausgefüllten Stammdaten werden direkt ins Foto eingebrannt.</p></div>
         </div>
         <div class="action-row">
           <button class="button" id="camera-button" type="button">
@@ -398,10 +398,16 @@
         const padding = Math.max(16, Math.round(canvas.width * 0.025));
         const lineHeight = Math.round(fontSize * 1.35);
         const watermarkLines = [
-          `Auftrag: ${$("#job-number").value.trim() || "Ohne Auftragsnummer"}`,
           `Datum: ${formattedDateTime()}`,
-          `Adresse: ${$("#address").value.trim() || "Ohne Adresse"}`,
-          ...(gpsCoordinates ? [`GPS: ${gpsCoordinates}`] : [])
+          ...[
+            ["Monteur", $("#technician").value],
+            ["Auftrag", $("#job-number").value],
+            ["Adresse", $("#address").value],
+            ["GPS", gpsCoordinates]
+          ].flatMap(([label, value]) => {
+            const trimmedValue = value.trim();
+            return trimmedValue ? [`${label}: ${trimmedValue}`] : [];
+          })
         ];
         context.font = `600 ${fontSize}px system-ui, sans-serif`;
         const lines = watermarkLines.flatMap((line) => wrapCanvasText(context, line, canvas.width - padding * 2));
