@@ -87,7 +87,6 @@
     .section-hint { margin: 4px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 
     .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .private-action { margin-top: 16px; }
     .field { min-width: 0; }
     .field.full { grid-column: 1 / -1; }
     label { display: block; margin: 0 0 7px; color: #344054; font-size: .88rem; font-weight: 650; }
@@ -216,10 +215,7 @@
             <textarea id="work-description" name="workDescription" placeholder="Durchgeführte Prüfung / Tätigkeit dokumentieren …" required></textarea>
           </div>
         </div>
-        <div class="private-action">
-          <button class="button secondary" id="private-photo" type="button">Private Aufnahme (Felder leeren)</button>
-          <p id="private-photo-message" class="help-text" role="status" aria-live="polite" hidden></p>
-        </div>
+        <button class="button secondary" id="private-mode" type="button" style="margin-top: 16px;">Private Aufnahme (Felder leeren)</button>
       </section>
 
       <section class="card" aria-labelledby="photos-heading">
@@ -298,7 +294,6 @@
       let currentPosition = null;
       let locationRequest = null;
       let nextPhotoNumber = 1;
-      let privatePhotoMessageTimeout;
 
       function setMessage(text, isError = false) {
         message.textContent = text;
@@ -403,10 +398,9 @@
         const fontSize = Math.max(20, Math.round(canvas.width * 0.027));
         const padding = Math.max(16, Math.round(canvas.width * 0.025));
         const lineHeight = Math.round(fontSize * 1.35);
-        const dateTime = formattedDateTime().trim();
         const watermarkLines = [
-          ...(dateTime ? [`Datum: ${dateTime}`] : []),
           ...[
+            ["Datum", formattedDateTime()],
             ["Monteur", $("#technician").value],
             ["Auftrag", $("#job-number").value],
             ["Adresse", $("#address").value],
@@ -418,16 +412,14 @@
         ];
         context.font = `600 ${fontSize}px system-ui, sans-serif`;
         const lines = watermarkLines.flatMap((line) => wrapCanvasText(context, line, canvas.width - padding * 2));
-        if (lines.length) {
-          const barHeight = padding * 1.5 + lineHeight * lines.length;
-          context.fillStyle = "rgba(10, 17, 29, 0.82)";
-          context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
-          context.fillStyle = "#ffffff";
-          context.textBaseline = "top";
-          lines.forEach((line, index) => {
-            context.fillText(line, padding, canvas.height - barHeight + padding + index * lineHeight);
-          });
-        }
+        const barHeight = padding * 1.5 + lineHeight * lines.length;
+        context.fillStyle = "rgba(10, 17, 29, 0.82)";
+        if (lines.length) context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+        context.fillStyle = "#ffffff";
+        context.textBaseline = "top";
+        lines.forEach((line, index) => {
+          context.fillText(line, padding, canvas.height - barHeight + padding + index * lineHeight);
+        });
         return new Promise((resolve, reject) => canvas.toBlob((blob) => {
           if (blob) resolve(blob);
           else reject(new Error("Das Foto konnte nicht als JPEG gespeichert werden."));
@@ -515,8 +507,7 @@
               const image = new Image();
               image.src = imageUrl;
               await image.decode();
-              const photoGps = $("#include-location").checked ? gpsCoordinates : "";
-              const photo = await watermarkImage(image, nextPhotoNumber++, photoGps);
+              const photo = await watermarkImage(image, nextPhotoNumber++, gpsCoordinates);
               addedPhotos.push(photo);
             } finally {
               URL.revokeObjectURL(imageUrl);
@@ -820,20 +811,16 @@
       }
 
       $("#create-pdf").addEventListener("click", createPdf);
-      $("#private-photo").addEventListener("click", () => {
+      $("#private-mode").addEventListener("click", () => {
+        // Der gespeicherte Monteurname bleibt im lokalen Speicher erhalten.
         technicianInput.value = "";
         $("#job-number").value = "";
         $("#address").value = "";
         $("#include-location").checked = false;
         currentPosition = null;
-        const confirmation = $("#private-photo-message");
-        confirmation.textContent = "Private Aufnahme vorbereitet – Stammdaten geleert.";
-        confirmation.hidden = false;
-        window.clearTimeout(privatePhotoMessageTimeout);
-        privatePhotoMessageTimeout = window.setTimeout(() => {
-          confirmation.textContent = "";
-          confirmation.hidden = true;
-        }, 3000);
+        setMessage("");
+        $("#private-mode").textContent = "Felder geleert – nur Datum auf neuen Fotos";
+        window.setTimeout(() => { $("#private-mode").textContent = "Private Aufnahme (Felder leeren)"; }, 3000);
       });
       $("#reset-form").addEventListener("click", () => {
         for (const photo of photos) URL.revokeObjectURL(photo.url);
@@ -841,12 +828,10 @@
         photoList.replaceChildren();
         updatePhotoCount();
         nextPhotoNumber = 1;
-        if (!technicianInput.value.trim()) {
-          try {
-            technicianInput.value = localStorage.getItem("arbeitsnachweis-technician") || "";
-          } catch (error) {
-            console.warn("Monteurname konnte beim Zurücksetzen nicht wiederhergestellt werden.", error);
-          }
+        try {
+          technicianInput.value = technicianInput.value || localStorage.getItem("arbeitsnachweis-technician") || "";
+        } catch (error) {
+          console.warn("Monteurname konnte nicht geladen werden.", error);
         }
         $("#job-number").value = "";
         $("#address").value = "";
@@ -858,9 +843,6 @@
         signatureDetails.hidden = true;
         $("#signer-name").value = "";
         $("#clear-signature").click();
-        window.clearTimeout(privatePhotoMessageTimeout);
-        $("#private-photo-message").textContent = "";
-        $("#private-photo-message").hidden = true;
         setMessage("Neuer Auftrag vorbereitet. Der Monteurname bleibt erhalten.");
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
