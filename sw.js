@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "arbeitsnachweis-app-v5";
+const CACHE_NAME = "arbeitsnachweis-app-v6";
 const APP_FILES = [
   "./",
   "./index.html",
