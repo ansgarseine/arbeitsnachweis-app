@@ -15,3 +15,4 @@ Statische, buildfreie Offline-PWA für Arbeitsnachweise mit wasserzeichenversehe
 Ein Build- oder Installationsschritt ist nicht erforderlich. jsPDF ist lokal enthalten; `logo-data.js` enthält das Firmenlogo als eingebettete PNG-Base64-Daten. Die Lizenz der mitgelieferten jsPDF-Datei liegt in `jspdf-LICENSE.txt`.
 
 Arbeitsnachweise und Fotos werden lokal verarbeitet und nicht an einen Server übertragen. Nur der zuletzt eingegebene Monteurname wird im lokalen Browserspeicher gemerkt.
+31.12.2026
